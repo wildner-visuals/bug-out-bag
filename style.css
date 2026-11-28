@@ -1,0 +1,43 @@
+/* Bug-Out-Bag: nüchtern, Notfall-Ton (Oliv und Ocker), gut lesbar bei Tageslicht und Nacht */
+:root { --bg: #efeee6; --surface: #fbfaf5; --fg: #262519; --muted: #6b6a55; --line: #d6d3bd; --accent: #b5651d; --accent-ink: #ffffff; --ok: #4d7a3a; --warn: #b07a12; --rot: #b3382c; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #161610; --surface: #232319; --fg: #efeddc; --muted: #a6a48a; --line: #3d3d2c; --accent: #e08a45; --accent-ink: #1a1408; --ok: #8fc27a; --warn: #e6b04a; --rot: #ff8a7a; }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html { background: var(--bg); color-scheme: light dark; }
+body { font: 16px/1.4 -apple-system, system-ui, "Segoe UI", sans-serif; color: var(--fg); min-height: 100dvh; }
+main { max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 40px); }
+h1 { font-size: 1.8rem; font-weight: 800; line-height: 1.1; letter-spacing: .02em; text-transform: uppercase; }
+.top p { color: var(--muted); margin-top: 4px; }
+h2 { font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); margin: 24px 0 6px; }
+.tip { color: var(--muted); font-size: .88rem; margin-bottom: 8px; }
+.muted { color: var(--muted); }
+.leer { color: var(--muted); font-size: .9rem; padding: 4px 0 2px; }
+.ueberblick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.ueberblick div { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 8px; text-align: center; }
+.ueberblick strong { display: block; font-size: 1.5rem; }
+.ueberblick span { font-size: .78rem; color: var(--muted); }
+.ueberblick .warn strong { color: var(--warn); }
+.ueberblick .rot strong { color: var(--rot); }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.btn { display: inline-block; padding: 11px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; cursor: pointer; text-align: center; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn.danger { color: var(--rot); }
+.liste { list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.eintrag { padding: 12px 14px; border-top: 1px solid var(--line); cursor: pointer; }
+.eintrag:first-child { border-top: 0; }
+.eintrag .name { font-weight: 600; }
+.eintrag .ort { font-size: .88rem; }
+.status { font-size: .85rem; margin-top: 2px; color: var(--ok); }
+.status.bald { color: var(--warn); font-weight: 600; }
+.status.abgelaufen { color: var(--rot); font-weight: 700; }
+.eintrag.abgelaufen { box-shadow: inset 4px 0 0 var(--rot); }
+.eintrag.bald { box-shadow: inset 4px 0 0 var(--warn); }
+.overlay { position: fixed; inset: 0; z-index: 15; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 560px; max-height: 88vh; overflow: auto; background: var(--surface); border-radius: 24px 24px 0 0; padding: 22px 20px calc(20px + env(safe-area-inset-bottom)); }
+.sheet h2 { margin-top: 0; }
+.sheet label { display: block; font-size: .88rem; color: var(--muted); margin-bottom: 10px; }
+.sheet input, .sheet select, .sheet textarea { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); font: inherit; }
+.sheet textarea { min-height: 70px; }
+#toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: .9rem; z-index: 20; }
