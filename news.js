@@ -1,12 +1,12 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-11-28-erstversion';
+  const NEWS_ID = '2026-11-28-liste';
   const TITLE = 'Neu: Bug-Out-Bag';
   const NEWS = [
-    ['Notfallrucksack und Notvorrat:', 'Elf Kategorien, angelehnt an die BBK-Empfehlungen, plus Vorschläge zum Übernehmen.'],
-    ['Ablauf-Wächter:', 'Verfallsdatum je Eintrag. Ab 60 Tagen vorher erscheint der Eintrag unter „Jetzt prüfen“.'],
-    ['Nur auf diesem Gerät:', 'Daten bleiben im Gerät. Mit „Liste sichern“ eine Datei speichern.'],
+    ['Wie die Lager-App:', 'Jeder Posten hat Ist und Soll. Mit + und − zählst du hoch oder runter.'],
+    ['Fehlt-Liste:', 'Oben steht, was noch fehlt, sortiert nach Wichtigkeit: sehr wichtig, wichtig, optional.'],
+    ['Vorschläge:', 'Vorschläge übernehmen legt fehlende Posten an. Optionales lässt sich ausblenden.'],
   ];
   const KEY = 'bugoutbag.news';
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

@@ -41,3 +41,13 @@ h2 { font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: 
 .sheet input, .sheet select, .sheet textarea { display: block; width: 100%; margin-top: 4px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); font: inherit; }
 .sheet textarea { min-height: 70px; }
 #toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 12px; font-size: .9rem; z-index: 20; }
+.kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.kopf .name { min-width: 0; }
+.meta { margin-top: 4px; font-size: .85rem; }
+.zaehler { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.zaehler button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+.zaehler strong { min-width: 26px; text-align: center; font-size: 1.05rem; }
+.prio { display: inline-block; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.prio.p1 { color: var(--rot); border-color: var(--rot); }
+.prio.p2 { color: var(--warn); border-color: var(--warn); }
+.zeile { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
