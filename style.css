@@ -51,3 +51,25 @@ h2 { font-size: .82rem; text-transform: uppercase; letter-spacing: .1em; color: 
 .prio.p1 { color: var(--rot); border-color: var(--rot); }
 .prio.p2 { color: var(--warn); border-color: var(--warn); }
 .zeile { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Reiter der Gruppen, untere Leiste, Chargen */
+main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+.reiter { display: flex; gap: 8px; overflow-x: auto; margin: 14px -16px 4px; padding: 2px 16px 6px; scrollbar-width: none; }
+.reiter::-webkit-scrollbar { display: none; }
+.reiter button { flex: 0 0 auto; padding: 9px 13px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-weight: 600; font-size: .9rem; font-family: inherit; cursor: pointer; }
+.reiter button.aktiv { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.badge { display: inline-block; min-width: 20px; padding: 2px 6px; margin-left: 4px; border-radius: 999px; background: var(--rot); color: #fff; font-size: .72rem; text-align: center; }
+.reiter button.aktiv .badge { background: var(--accent-ink); color: var(--accent); }
+.unten { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; gap: 8px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+.unten button { flex: 1; padding: 13px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); font-weight: 700; font-size: 1rem; font-family: inherit; cursor: pointer; }
+.unten button.aktiv { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.ist { text-align: right; white-space: nowrap; }
+.ist strong { font-size: 1.1rem; }
+.ist.mangel strong { color: var(--rot); }
+.chargenliste { font-size: .85rem; color: var(--muted); margin-top: 2px; }
+.eintrag.ro { cursor: default; }
+.abschnitt { font-size: .82rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin: 14px 0 4px; }
+.chargen { display: grid; gap: 8px; margin-bottom: 8px; }
+.charge { display: grid; grid-template-columns: 90px 1fr 40px; gap: 8px; align-items: center; }
+.charge input { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); font: inherit; }
+.charge .weg { height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--rot); font-size: 1.2rem; cursor: pointer; }

@@ -1,74 +1,101 @@
-/* Bug-Out-Bag: Notfallrucksack und Notvorrat. Daten nur auf diesem Gerät (localStorage). */
+/* Bug-Out-Bag: Notfallrucksack und Notvorrat. Daten nur auf diesem Gerät (localStorage).
+   Übersicht: nur ansehen. Produkte: eintragen, ändern, Chargen mit Menge und Ablaufdatum. */
 (() => {
   'use strict';
-  const KEY = 'bugoutbag.v2';
-  const ALT_KEY = 'bugoutbag.v1';
+  const KEY = 'bugoutbag.v3';
+  const ALT_KEYS = ['bugoutbag.v2', 'bugoutbag.v1'];
   const WARN_TAGE = 60;
   const PRIO = { 1: 'sehr wichtig', 2: 'wichtig', 3: 'optional' };
 
-  // Kategorien mit Vorschlägen: [Name, Wichtigkeit (1–3), Zielmenge]
-  // Grundlage: BBK-Empfehlungen (10 Tage Vorrat, 2 Liter Wasser pro Person und Tag), erweitert.
-  const KATEGORIEN = [
-    { id: 'wasser', name: 'Wasser', tip: 'Etwa 2 Liter pro Person und Tag, Vorrat für 10 Tage. Zielmenge in Litern.',
-      vorschlag: [['Trinkwasser in Flaschen (Liter)', 1, 20], ['Wasserfilter / Entkeimungstabletten', 2, 1]] },
-    { id: 'essen', name: 'Essen', tip: 'Haltbare Lebensmittel für 10 Tage, ohne Kühlung essbar.',
-      vorschlag: [['Konserven (Stück)', 1, 20], ['Trockenfutter / Reis / Nudeln (kg)', 1, 5], ['Müsliriegel / Knäckebrot (Packung)', 2, 4], ['Nüsse (Packung)', 3, 2], ['Babynahrung / Tiernahrung (falls nötig)', 2, 1]] },
-    { id: 'licht', name: 'Licht & Strom', tip: 'Ohne Strom muss Licht, Radio und Handy laufen.',
-      vorschlag: [['Kurbelradio (mit Notfallwarnung)', 1, 1], ['Taschenlampe', 1, 2], ['Stirnlampe', 3, 1], ['Ersatzbatterien (Set)', 1, 2], ['Powerbank', 1, 2], ['Kerzen', 2, 4], ['Feuerzeug / Streichhölzer', 2, 2], ['Ladekabel für alle Geräte', 2, 3], ['Ersatz-Ladegerät fürs Auto', 3, 1]] },
-    { id: 'kommunikation', name: 'Kommunikation', tip: 'Wenn Handynetz und Internet ausfallen.',
-      vorschlag: [['Funkgerät (mit Akku)', 2, 1], ['Telefonnummern auf Papier', 1, 1]] },
-    { id: 'medizin', name: 'Medikamente', tip: 'Persönliche Medikamente mit Dosis und Ablaufdatum. Ablauf wird überwacht.',
-      vorschlag: [['Dauermedikation (Reserve 10 Tage)', 1, 10], ['Schmerzmittel', 1, 1], ['Brille / Hörgerät-Batterien', 3, 1]] },
-    { id: 'erste-hilfe', name: 'Erste Hilfe', tip: 'Verbandskasten, Pflaster, Desinfektion. Verfallsdatum beachten.',
-      vorschlag: [['Verbandskasten', 1, 1], ['Pflaster und Wundauflagen', 1, 1], ['Desinfektionsmittel', 2, 1], ['Wärmefolie', 3, 1]] },
-    { id: 'hygiene', name: 'Hygiene', tip: 'Was man im Alltag ohne Nachschub braucht.',
-      vorschlag: [['Seife und Desinfektionstücher', 2, 1], ['Zahnbürste und Zahnpasta', 2, 1], ['Toilettenpapier (Rolle)', 2, 8], ['Müllbeutel', 2, 10]] },
-    { id: 'waerme', name: 'Wärme & Schutz', tip: 'Schutz vor Kälte, Nässe und Wind.',
-      vorschlag: [['Rettungsdecke', 1, 2], ['Wolldecke / Schlafsack', 2, 1], ['Regenponcho', 2, 1], ['Atemschutzmasken', 2, 5]] },
-    { id: 'dokumente', name: 'Dokumente & Geld', tip: 'Kopien in einer wasserdichten Mappe. Bargeld in kleinen Scheinen.',
-      vorschlag: [['Ausweis-Kopien', 1, 1], ['Versicherungs- und Impfnachweise', 1, 1], ['Bargeld (kleine Scheine, Euro)', 1, 200], ['Haustürschlüssel (Ersatz)', 2, 1]] },
-    { id: 'werkzeug', name: 'Werkzeug & Technik', tip: 'Dinge, die man im Notfall schnell braucht.',
-      vorschlag: [['Multitool', 2, 1], ['Klebeband', 3, 1], ['Feuerlöscher (klein)', 2, 1]] },
-    { id: 'kleidung', name: 'Kleidung', tip: 'Robust, warm, wechselbar.',
-      vorschlag: [['Wechselwäsche (Set)', 2, 1], ['Feste Schuhe (Paar)', 2, 1], ['Regenjacke', 2, 1], ['Mütze und Handschuhe', 3, 1]] },
+  // Neun Gruppen (Reiter). Grundlage: BBK-Empfehlungen (10 Tage Vorrat, 2 Liter Wasser pro Person und Tag).
+  const GRUPPEN = [
+    { id: 'wasser', name: 'Wasser', tip: 'Etwa 2 Liter pro Person und Tag, Vorrat für 10 Tage.' },
+    { id: 'essen', name: 'Essen', tip: 'Haltbare Lebensmittel für 10 Tage, ohne Kühlung essbar. Konserven mit Ablaufdatum eintragen.' },
+    { id: 'licht', name: 'Licht & Strom', tip: 'Ohne Strom muss Licht, Radio und Handy laufen.' },
+    { id: 'werkzeug', name: 'Werkzeug & Kommunikation', tip: 'Dinge, die man im Notfall schnell braucht, und Wege, wenn das Netz ausfällt.' },
+    { id: 'medizin', name: 'Medizin & Erste Hilfe', tip: 'Persönliche Medikamente mit Ablaufdatum. Verbandskasten beachten.' },
+    { id: 'hygiene', name: 'Hygiene', tip: 'Was man im Alltag ohne Nachschub braucht.' },
+    { id: 'waerme', name: 'Wärme & Schutz', tip: 'Schutz vor Kälte, Nässe und Wind.' },
+    { id: 'dokumente', name: 'Dokumente & Geld', tip: 'Kopien in einer wasserdichten Mappe. Bargeld in kleinen Scheinen.' },
+    { id: 'kleidung', name: 'Kleidung', tip: 'Robust, warm, wechselbar.' },
+  ];
+
+  // Vorschläge: [Gruppe, Name, Wichtigkeit (1–3), Zielmenge]
+  const VORSCHLAEGE = [
+    ['wasser', 'Trinkwasser in Flaschen (Liter)', 1, 20], ['wasser', 'Wasserfilter / Entkeimungstabletten', 2, 1],
+    ['essen', 'Konserven', 1, 20], ['essen', 'Trockenfutter / Reis / Nudeln (kg)', 1, 5], ['essen', 'Müsliriegel / Knäckebrot (Packung)', 2, 4],
+    ['essen', 'Nüsse (Packung)', 3, 2], ['essen', 'Babynahrung / Tiernahrung (falls nötig)', 2, 1],
+    ['licht', 'Kurbelradio (mit Notfallwarnung)', 1, 1], ['licht', 'Taschenlampe', 1, 2], ['licht', 'Stirnlampe', 3, 1],
+    ['licht', 'Ersatzbatterien (Set)', 1, 2], ['licht', 'Powerbank', 1, 2], ['licht', 'Kerzen', 2, 4],
+    ['licht', 'Feuerzeug / Streichhölzer', 2, 2], ['licht', 'Ladekabel für alle Geräte', 2, 3], ['licht', 'Ersatz-Ladegerät fürs Auto', 3, 1],
+    ['werkzeug', 'Funkgerät (mit Akku)', 2, 1], ['werkzeug', 'Telefonnummern auf Papier', 1, 1], ['werkzeug', 'Multitool', 2, 1],
+    ['werkzeug', 'Klebeband', 3, 1], ['werkzeug', 'Feuerlöscher (klein)', 2, 1],
+    ['medizin', 'Dauermedikation (Reserve 10 Tage)', 1, 10], ['medizin', 'Schmerzmittel', 1, 1], ['medizin', 'Brille / Hörgerät-Batterien', 3, 1],
+    ['medizin', 'Verbandskasten', 1, 1], ['medizin', 'Pflaster und Wundauflagen', 1, 1], ['medizin', 'Desinfektionsmittel', 2, 1], ['medizin', 'Wärmefolie', 3, 1],
+    ['hygiene', 'Seife und Desinfektionstücher', 2, 1], ['hygiene', 'Zahnbürste und Zahnpasta', 2, 1],
+    ['hygiene', 'Toilettenpapier (Rolle)', 2, 8], ['hygiene', 'Müllbeutel', 2, 10],
+    ['waerme', 'Rettungsdecke', 1, 2], ['waerme', 'Wolldecke / Schlafsack', 2, 1], ['waerme', 'Regenponcho', 2, 1], ['waerme', 'Atemschutzmasken', 2, 5],
+    ['dokumente', 'Ausweis-Kopien', 1, 1], ['dokumente', 'Versicherungs- und Impfnachweise', 1, 1],
+    ['dokumente', 'Bargeld (kleine Scheine, Euro)', 1, 200], ['dokumente', 'Haustürschlüssel (Ersatz)', 2, 1],
+    ['kleidung', 'Wechselwäsche (Set)', 2, 1], ['kleidung', 'Feste Schuhe (Paar)', 2, 1], ['kleidung', 'Regenjacke', 2, 1], ['kleidung', 'Mütze und Handschuhe', 3, 1],
   ];
 
   const app = document.getElementById('app');
   const toastEl = document.getElementById('toast');
+  let ansicht = 'uebersicht';      // 'uebersicht' oder 'produkte'
+  let aktiveGruppe = GRUPPEN[0].id;
 
   // ---------- Daten ----------
+  const gruppeVon = (kat) => {
+    const m = { kommunikation: 'werkzeug', 'erste-hilfe': 'medizin' }[kat] || kat;
+    return GRUPPEN.some((g) => g.id === m) ? m : 'werkzeug';
+  };
+  const charge = (menge, verfall) => ((Number(menge) > 0 || verfall) ? [{ menge: Number(menge) || 0, verfall: verfall || '' }] : []);
+
   function laden() {
     try {
       const neu = JSON.parse(localStorage.getItem(KEY));
-      if (neu && Array.isArray(neu.items)) return neu;
-      // Altbestand aus Version 1 übernehmen (Einträge ohne Zähler)
-      const alt = JSON.parse(localStorage.getItem(ALT_KEY));
-      if (alt && Array.isArray(alt.items)) {
-        return { items: alt.items.map((i) => ({ id: i.id, kat: i.kat, name: i.name, ist: 0, soll: 1, prio: 2, ort: i.ort || '', verfall: i.verfall || '', notiz: i.notiz || '' })) };
-      }
-    } catch (e) { /* unten leer starten */ }
+      if (neu && Array.isArray(neu.items)) return { items: neu.items.map((i) => ({ ...i, chargen: Array.isArray(i.chargen) ? i.chargen : [] })) };
+    } catch (e) { /* weiter mit Altbestand */ }
+    // Altbestand aus Version 2 oder 1 übernehmen: ein Eintrag mit Ist und Ablauf wird eine Charge
+    for (const key of ALT_KEYS) {
+      try {
+        const alt = JSON.parse(localStorage.getItem(key));
+        if (alt && Array.isArray(alt.items)) {
+          return { items: alt.items.map((a) => ({
+            id: a.id, gruppe: gruppeVon(a.kat), name: a.name, prio: a.prio || 2,
+            soll: a.soll ?? 1, ort: a.ort || '', notiz: a.notiz || '', chargen: charge(a.ist || 0, a.verfall || ''),
+          })) };
+        }
+      } catch (e) { /* nächsten Schlüssel probieren */ }
+    }
     return { items: [] };
   }
   let daten = laden();
   function speichern() { localStorage.setItem(KEY, JSON.stringify(daten)); }
   const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  let nurWichtig = false;
 
-  // ---------- Datum ----------
+  // ---------- Datum und Status ----------
   const heute = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
   const isoVon = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const datumVon = (iso) => { const [y, m, t] = iso.split('-').map(Number); return new Date(y, m - 1, t); };
   const tageBis = (iso) => Math.round((datumVon(iso) - heute()) / 86400000);
   const datumText = (iso) => datumVon(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-  function status(item) {
-    if (!item.verfall) return { key: 'none', text: '' };
-    const t = tageBis(item.verfall);
-    if (t < 0) return { key: 'abgelaufen', text: `abgelaufen seit ${datumText(item.verfall)}`, tage: t };
-    if (t <= WARN_TAGE) return { key: 'bald', text: `läuft ab ${datumText(item.verfall)} (in ${t} Tagen)`, tage: t };
-    return { key: 'ok', text: `haltbar bis ${datumText(item.verfall)}`, tage: t };
+  const menge = (i) => i.chargen.reduce((s, c) => s + (Number(c.menge) || 0), 0);
+  const fehlt = (i) => i.soll > 0 && menge(i) < i.soll;
+
+  // Der früheste Ablauf zählt: abgelaufen, bald (WARN_TAGE) oder ok
+  function status(i) {
+    const mit = i.chargen.filter((c) => c.menge > 0 && c.verfall);
+    if (!mit.length) return { key: 'none', text: '', tage: Infinity };
+    const frueh = mit.slice().sort((a, b) => a.verfall.localeCompare(b.verfall))[0];
+    const t = tageBis(frueh.verfall);
+    const extra = mit.length > 1 ? ` · ${mit.length} Chargen` : '';
+    if (t < 0) return { key: 'abgelaufen', text: `abgelaufen seit ${datumText(frueh.verfall)}${extra}`, tage: t };
+    if (t <= WARN_TAGE) return { key: 'bald', text: `läuft ab ${datumText(frueh.verfall)} (in ${t} Tagen)${extra}`, tage: t };
+    return { key: 'ok', text: `haltbar bis ${datumText(frueh.verfall)}${extra}`, tage: t };
   }
-  const fehlt = (i) => i.soll > 0 && i.ist < i.soll;
   const sortiert = (liste) => liste.slice().sort((a, b) => (a.prio || 2) - (b.prio || 2) || a.name.localeCompare(b.name, 'de'));
 
   // ---------- Helfer ----------
@@ -77,95 +104,115 @@
     toastEl.textContent = text; toastEl.hidden = false;
     clearTimeout(toast.t); toast.t = setTimeout(() => { toastEl.hidden = true; }, 2200);
   }
-  const zaehler = (i) => `<span class="zaehler" data-act="zaehler" data-id="${i.id}">
-      <button type="button" data-step="-1" aria-label="weniger">−</button>
-      <strong>${i.ist}</strong><span class="muted">/ ${i.soll}</span>
-      <button type="button" data-step="1" aria-label="mehr">+</button></span>`;
   const prioTag = (i) => `<span class="prio p${i.prio || 2}">${PRIO[i.prio || 2]}</span>`;
+  const gruppeName = (id) => (GRUPPEN.find((g) => g.id === id) || { name: 'Sonstiges' }).name;
 
-  // ---------- Ansicht ----------
-  function eintragHtml(i) {
+  // ---------- Ansichten ----------
+  function gruppenReiter(modus) {
+    return `<nav class="reiter" aria-label="Gruppen">` + GRUPPEN.map((g) => {
+      const offen = daten.items.filter((i) => i.gruppe === g.id && fehlt(i)).length;
+      return `<button type="button" data-grp="${g.id}" class="${g.id === aktiveGruppe ? 'aktiv' : ''}" aria-pressed="${g.id === aktiveGruppe}">${esc(g.name)}${offen && modus === 'uebersicht' ? ` <span class="badge">${offen}</span>` : ''}</button>`;
+    }).join('') + `</nav>`;
+  }
+
+  // Übersicht: nur ansehen, keine Eingaben
+  function zeileUebersicht(i) {
     const s = status(i);
-    return `<li class="eintrag ${s.key}" data-id="${i.id}">
-      <div class="kopf"><div class="name">${esc(i.name)}</div>${zaehler(i)}</div>
+    const m = menge(i);
+    const mangel = fehlt(i);
+    const detail = i.chargen.filter((c) => c.menge > 0).length > 1
+      ? `<div class="chargenliste">${i.chargen.filter((c) => c.menge > 0).sort((a, b) => (a.verfall || 'z').localeCompare(b.verfall || 'z')).map((c) => `${c.menge} × ${c.verfall ? datumText(c.verfall) : 'ohne Datum'}`).join(' · ')}</div>` : '';
+    return `<li class="eintrag ${s.key}">
+      <div class="kopf"><div class="name">${esc(i.name)}</div><div class="ist ${mangel ? 'mangel' : ''}"><strong>${m}</strong><span class="muted"> / ${i.soll}</span></div></div>
       <div class="meta">${prioTag(i)}${i.ort ? ` <span class="muted">· ${esc(i.ort)}</span>` : ''}</div>
-      ${s.text ? `<div class="status ${s.key}">${esc(s.text)}</div>` : ''}
+      ${s.text ? `<div class="status ${s.key}">${esc(s.text)}</div>` : ''}${detail}
     </li>`;
   }
 
-  function render() {
+  function uebersichtHtml() {
     const alle = daten.items;
     const kritisch = alle.map((i) => ({ i, s: status(i) }))
       .filter((x) => x.s.key === 'abgelaufen' || x.s.key === 'bald')
       .sort((a, b) => a.s.tage - b.s.tage);
-    const offen = sortiert(alle.filter(fehlt));
-    const offenSehrWichtig = offen.filter((i) => i.prio === 1).length;
+    const offen = alle.filter(fehlt);
+    const sehr = offen.filter((i) => i.prio === 1).length;
+    const gruppe = GRUPPEN.find((g) => g.id === aktiveGruppe);
+    const liste = sortiert(alle.filter((i) => i.gruppe === aktiveGruppe));
 
-    let html = `
-      <header class="top"><h1>Bug-Out-Bag</h1><p>Was ist da, was fehlt, was läuft ab.</p></header>
+    let h = `<header class="top"><h1>Bug-Out-Bag</h1><p>Was ist da, was fehlt, was läuft ab.</p></header>
       <section class="ueberblick">
-        <div><strong>${alle.length}</strong><span>Einträge</span></div>
-        <div class="${offenSehrWichtig ? 'rot' : ''}"><strong>${offen.length}</strong><span>fehlen${offenSehrWichtig ? ` (${offenSehrWichtig} sehr wichtig)` : ''}</span></div>
+        <div><strong>${alle.length}</strong><span>Produkte</span></div>
+        <div class="${sehr ? 'rot' : ''}"><strong>${offen.length}</strong><span>fehlen${sehr ? ` (${sehr} sehr wichtig)` : ''}</span></div>
         <div class="${kritisch.some((x) => x.s.key === 'abgelaufen') ? 'rot' : kritisch.length ? 'warn' : ''}"><strong>${kritisch.length}</strong><span>prüfen</span></div>
       </section>`;
+    if (kritisch.length) h += `<h2>Jetzt prüfen</h2><ul class="liste">${kritisch.map(({ i }) => zeileUebersicht(i)).join('')}</ul>`;
+    h += gruppenReiter('uebersicht');
+    h += `<p class="tip">${esc(gruppe.tip)}</p>`;
+    h += liste.length
+      ? `<ul class="liste">${liste.map(zeileUebersicht).join('')}</ul>`
+      : `<p class="leer">In dieser Gruppe ist noch nichts. Neues trägst du im Reiter Produkte ein.</p>`;
+    return h;
+  }
 
-    if (kritisch.length) {
-      html += `<h2>Jetzt prüfen</h2><ul class="liste">` + kritisch.map(({ i }) => eintragHtml(i)).join('') + `</ul>`;
-    }
-
-    if (offen.length) {
-      const zeigen = nurWichtig ? offen.filter((i) => i.prio !== 3) : offen;
-      html += `<h2>Fehlt – nach Wichtigkeit</h2><ul class="liste">` + zeigen.map(eintragHtml).join('') + `</ul>`;
-      if (nurWichtig && zeigen.length < offen.length) html += `<p class="tip">${offen.length - zeigen.length} optionale Posten ausgeblendet.</p>`;
-    }
-
-    html += `<div class="knoepfe">
-        <button class="btn primary" data-act="neu">+ Eintrag</button>
+  // Produkte: eintragen und ändern
+  function produkteHtml() {
+    const liste = sortiert(daten.items.filter((i) => i.gruppe === aktiveGruppe));
+    let h = `<header class="top"><h1>Produkte</h1><p>Hier trägst du ein, was du hast und wie viel du davon brauchst.</p></header>
+      <div class="knoepfe">
+        <button class="btn primary" data-act="neu">+ Produkt</button>
         <button class="btn" data-act="vorschlag">Vorschläge übernehmen</button>
-        <button class="btn" data-act="filter">${nurWichtig ? 'Optionales wieder zeigen' : 'Optionales ausblenden'}</button>
       </div>`;
-
-    for (const k of KATEGORIEN) {
-      const liste = sortiert(alle.filter((i) => i.kat === k.id));
-      const zeigen = nurWichtig ? liste.filter((i) => i.prio !== 3) : liste;
-      html += `<h2>${esc(k.name)}</h2><p class="tip">${esc(k.tip)}</p>`;
-      if (!liste.length) { html += `<p class="leer">Noch nichts eingetragen.</p>`; continue; }
-      html += `<ul class="liste">` + zeigen.map(eintragHtml).join('') + `</ul>`;
-    }
-
-    // Eigene Kategorie-Einträge ohne bekannte Kategorie
-    const rest = sortiert(alle.filter((i) => !KATEGORIEN.some((k) => k.id === i.kat)));
-    if (rest.length) html += `<h2>Sonstiges</h2><ul class="liste">` + rest.map(eintragHtml).join('') + `</ul>`;
-
-    html += `<h2>Sichern</h2>
+    h += gruppenReiter('produkte');
+    h += liste.length
+      ? `<ul class="liste">${liste.map((i) => `<li class="eintrag" data-id="${i.id}">
+          <div class="kopf"><div class="name">${esc(i.name)}</div><div class="muted">${menge(i)} / ${i.soll}</div></div>
+          <div class="meta">${prioTag(i)}${i.ort ? ` <span class="muted">· ${esc(i.ort)}</span>` : ''}</div>
+          ${status(i).text ? `<div class="status ${status(i).key}">${esc(status(i).text)}</div>` : ''}
+        </li>`).join('')}</ul>`
+      : `<p class="leer">Noch keine Produkte in ${esc(gruppeName(aktiveGruppe))}.</p>`;
+    h += `<h2>Sichern</h2>
       <div class="knoepfe">
         <button class="btn" data-act="export">Liste sichern (Datei)</button>
         <label class="btn" for="import">Sicherung laden</label>
         <input type="file" id="import" accept="application/json" hidden>
       </div>
       <p class="tip">Die Liste liegt nur auf diesem Gerät. Regelmäßig sichern.</p>`;
-
-    app.innerHTML = html;
+    return h;
   }
 
-  // ---------- Formular ----------
+  function render() {
+    const inhalt = ansicht === 'uebersicht' ? uebersichtHtml() : produkteHtml();
+    app.innerHTML = inhalt + `<nav class="unten" aria-label="Ansicht">
+      <button type="button" data-view="uebersicht" class="${ansicht === 'uebersicht' ? 'aktiv' : ''}">Übersicht</button>
+      <button type="button" data-view="produkte" class="${ansicht === 'produkte' ? 'aktiv' : ''}">Produkte</button>
+    </nav>`;
+  }
+
+  // ---------- Formular (Produkt und Chargen) ----------
+  const chargenZeile = (c = { menge: '', verfall: '' }) => `<div class="charge">
+      <input name="cm" type="number" min="0" step="1" inputmode="numeric" value="${esc(c.menge)}" aria-label="Menge">
+      <input name="cv" type="date" value="${esc(c.verfall)}" aria-label="Ablaufdatum">
+      <button type="button" class="weg" data-act="cdel" aria-label="Charge entfernen">×</button>
+    </div>`;
+
   function formular(item) {
     const bearbeiten = !!item;
-    const d = item || { name: '', kat: KATEGORIEN[0].id, ist: 0, soll: 1, prio: 2, ort: '', verfall: '', notiz: '' };
+    const d = item || { name: '', gruppe: aktiveGruppe, prio: 2, soll: 1, ort: '', notiz: '', chargen: [] };
     const back = document.createElement('div');
     back.className = 'overlay';
+    const chargen = d.chargen.length ? d.chargen : [];
     back.innerHTML = `
       <form class="sheet" autocomplete="off">
-        <h2>${bearbeiten ? 'Eintrag bearbeiten' : 'Neuer Eintrag'}</h2>
-        <label>Name<input name="name" required maxlength="80" value="${esc(d.name)}" placeholder="z. B. Kurbelradio"></label>
-        <label>Kategorie<select name="kat">${KATEGORIEN.map((k) => `<option value="${k.id}" ${k.id === d.kat ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></label>
+        <h2>${bearbeiten ? 'Produkt bearbeiten' : 'Neues Produkt'}</h2>
+        <label>Name<input name="name" required maxlength="80" value="${esc(d.name)}" placeholder="z. B. Ravioli, Kurbelradio"></label>
+        <label>Gruppe<select name="gruppe">${GRUPPEN.map((g) => `<option value="${g.id}" ${g.id === d.gruppe ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>
         <label>Wichtigkeit<select name="prio">${[1, 2, 3].map((p) => `<option value="${p}" ${p === d.prio ? 'selected' : ''}>${PRIO[p]}</option>`).join('')}</select></label>
-        <div class="zeile">
-          <label>Ist (vorhanden)<input name="ist" type="number" min="0" step="1" value="${d.ist}"></label>
-          <label>Soll (Ziel)<input name="soll" type="number" min="0" step="1" value="${d.soll}"></label>
-        </div>
+        <label>Soll (Ziel, Anzahl)<input name="soll" type="number" min="0" step="1" inputmode="numeric" value="${d.soll}"></label>
+        <div class="abschnitt">Vorhanden (Chargen)</div>
+        <p class="tip">Eine Charge ist eine Menge mit gleichem Ablaufdatum. Bei mehreren Dosen mit unterschiedlichem Datum eine Zeile pro Datum.</p>
+        <div class="chargen">${chargen.map((c) => chargenZeile(c)).join('')}</div>
+        <button type="button" class="btn" data-act="cadd">+ Charge</button>
         <label>Ort<input name="ort" maxlength="60" value="${esc(d.ort)}" placeholder="z. B. Rucksack, Keller"></label>
-        <label>Verfallsdatum (optional)<input name="verfall" type="date" value="${esc(d.verfall)}"></label>
         <label>Notiz<textarea name="notiz" maxlength="300">${esc(d.notiz)}</textarea></label>
         <div class="knoepfe">
           <button class="btn primary" type="submit">Speichern</button>
@@ -176,29 +223,39 @@
     document.body.append(back);
     const form = back.querySelector('form');
     const zu = () => back.remove();
-    back.addEventListener('click', (e) => { if (e.target === back) zu(); });
-    back.querySelector('[data-act="abbrechen"]').addEventListener('click', zu);
-    const loesch = back.querySelector('[data-act="loeschen"]');
-    if (loesch) loesch.addEventListener('click', () => {
-      if (!confirm(`„${item.name}“ aus der Liste entfernen?`)) return;
-      daten.items = daten.items.filter((i) => i.id !== item.id);
-      speichern(); zu(); render(); toast('Entfernt');
+    back.addEventListener('click', (e) => {
+      if (e.target === back) return zu();
+      const a = e.target.closest('[data-act]');
+      if (!a) return;
+      if (a.dataset.act === 'abbrechen') return zu();
+      if (a.dataset.act === 'cadd') form.querySelector('.chargen').insertAdjacentHTML('beforeend', chargenZeile());
+      if (a.dataset.act === 'cdel') a.closest('.charge').remove();
+      if (a.dataset.act === 'loeschen') {
+        if (!confirm(`„${item.name}“ aus der Liste entfernen?`)) return;
+        daten.items = daten.items.filter((i) => i.id !== item.id);
+        speichern(); zu(); render(); toast('Entfernt');
+      }
     });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const f = new FormData(form);
+      const name = String(f.get('name')).trim();
+      if (!name) return;
+      const chargenNeu = [...form.querySelectorAll('.charge')].map((z) => ({
+        menge: Math.max(0, parseInt(z.querySelector('[name="cm"]').value, 10) || 0),
+        verfall: z.querySelector('[name="cv"]').value || '',
+      })).filter((c) => c.menge > 0 || c.verfall);
       const eintrag = {
         id: item ? item.id : neueId(),
-        name: String(f.get('name')).trim(),
-        kat: String(f.get('kat')),
+        name,
+        gruppe: String(f.get('gruppe')),
         prio: Number(f.get('prio')) || 2,
-        ist: Math.max(0, parseInt(f.get('ist'), 10) || 0),
         soll: Math.max(0, parseInt(f.get('soll'), 10) || 0),
         ort: String(f.get('ort')).trim(),
-        verfall: String(f.get('verfall') || ''),
         notiz: String(f.get('notiz')).trim(),
+        chargen: chargenNeu,
       };
-      if (!eintrag.name) return;
+      aktiveGruppe = eintrag.gruppe;
       if (item) daten.items = daten.items.map((i) => (i.id === item.id ? eintrag : i));
       else daten.items.push(eintrag);
       speichern(); zu(); render(); toast('Gespeichert');
@@ -206,24 +263,16 @@
     form.querySelector('input[name="name"]').focus();
   }
 
-  // ---------- Vorschläge übernehmen (fehlende, ohne Bestand) ----------
+  // ---------- Vorschläge (fehlende, ohne Bestand) ----------
   function vorschlaegeUebernehmen() {
     let neu = 0;
-    for (const k of KATEGORIEN) for (const [name, prio, soll] of k.vorschlag) {
-      if (daten.items.some((i) => i.kat === k.id && i.name === name)) continue;
-      daten.items.push({ id: neueId(), kat: k.id, name, prio, ist: 0, soll, ort: '', verfall: '', notiz: '' });
+    for (const [gruppe, name, prio, soll] of VORSCHLAEGE) {
+      if (daten.items.some((i) => i.gruppe === gruppe && i.name === name)) continue;
+      daten.items.push({ id: neueId(), gruppe, name, prio, soll, ort: '', notiz: '', chargen: [] });
       neu++;
     }
     speichern(); render();
     toast(neu ? `${neu} Vorschläge übernommen` : 'Alle Vorschläge sind schon da');
-  }
-
-  // ---------- Zähler +/- ----------
-  function zaehlen(id, schritt) {
-    const i = daten.items.find((x) => x.id === id);
-    if (!i) return;
-    i.ist = Math.max(0, i.ist + schritt);
-    speichern(); render();
   }
 
   // ---------- Sichern ----------
@@ -241,8 +290,8 @@
       try {
         const neu = JSON.parse(reader.result);
         if (!neu || !Array.isArray(neu.items)) throw new Error('format');
-        if (!confirm(`${neu.items.length} Einträge aus der Datei laden und die jetzigen ersetzen?`)) return;
-        daten = { items: neu.items };
+        if (!confirm(`${neu.items.length} Produkte aus der Datei laden und die jetzigen ersetzen?`)) return;
+        daten = { items: neu.items.map((i) => ({ ...i, chargen: Array.isArray(i.chargen) ? i.chargen : [] })) };
         speichern(); render(); toast('Sicherung geladen');
       } catch (e) { toast('Die Datei passt nicht.'); }
     };
@@ -251,18 +300,19 @@
 
   // ---------- Ereignisse ----------
   app.addEventListener('click', (e) => {
-    const step = e.target.closest('[data-step]');
-    if (step) { e.stopPropagation(); return zaehlen(step.closest('[data-id]').dataset.id, Number(step.dataset.step)); }
+    const view = e.target.closest('[data-view]');
+    if (view) { ansicht = view.dataset.view; return render(); }
+    const grp = e.target.closest('[data-grp]');
+    if (grp) { aktiveGruppe = grp.dataset.grp; return render(); }
     const act = e.target.closest('[data-act]');
     if (act) {
       const a = act.dataset.act;
       if (a === 'neu') return formular(null);
       if (a === 'vorschlag') return vorschlaegeUebernehmen();
-      if (a === 'filter') { nurWichtig = !nurWichtig; return render(); }
       if (a === 'export') return exportieren();
     }
-    const li = e.target.closest('.eintrag');
-    if (li) formular(daten.items.find((i) => i.id === li.dataset.id));
+    const li = e.target.closest('.eintrag[data-id]');
+    if (li && ansicht === 'produkte') formular(daten.items.find((i) => i.id === li.dataset.id));
   });
   app.addEventListener('change', (e) => {
     if (e.target.id === 'import' && e.target.files[0]) importieren(e.target.files[0]);
