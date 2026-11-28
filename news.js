@@ -1,12 +1,12 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-11-29-reiter';
+  const NEWS_ID = '2026-11-28-push-neustart';
   const TITLE = 'Neu: Bug-Out-Bag';
   const NEWS = [
-    ['Neun Reiter:', 'Die Übersicht ist nach Gruppen geordnet, nur zum Ansehen. Oben siehst du, was fehlt und was bald abläuft.'],
-    ['Produkte:', 'Unten trägst du ein, was du hast. Konserven legst du als Chargen an, jede mit Menge und Ablaufdatum.'],
-    ['Zoom aus:', 'Die App lässt sich nicht mehr vergrößern. Eingabefelder bleiben beim Antippen ruhig.'],
+    ['Erinnerungen aufs Handy:', 'Unten links kannst du Push-Benachrichtigungen aktivieren. Die Anmeldung wird beim Server gespeichert und beim Öffnen geprüft.'],
+    ['Support oben rechts:', 'Für Wünsche, Fehler und Fragen bitte den Support-Knopf nutzen. Das ist der direkte Weg zu Julius.'],
+    ['Anmeldung neu:', 'Alle Geräte melden sich einmal neu an, damit der Schlüssel überall stimmt.'],
   ];
   const KEY = 'bugoutbag.news';
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }
