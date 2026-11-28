@@ -1,5 +1,5 @@
 // Version erhöhen, wenn sich Dateien ändern
-const VERSION = 'bugoutbag-v21';
+const VERSION = 'bugoutbag-v22';
 const FILES = ['./', 'hilfe.js', 'push.js', 'zoomsperre.js', 'index.html', 'style.css', 'app.js', 'news.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
