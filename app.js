@@ -146,6 +146,11 @@
         <div class="${kritisch.some((x) => x.s.key === 'abgelaufen') ? 'rot' : kritisch.length ? 'warn' : ''}"><strong>${kritisch.length}</strong><span>prüfen</span></div>
       </section>`;
     if (kritisch.length) h += `<h2>Jetzt prüfen</h2><ul class="liste">${kritisch.map(({ i }) => zeileUebersicht(i)).join('')}</ul>`;
+    if (offen.length) {
+      h += `<h2>Einkaufsliste (${offen.length})</h2>
+        <ul class="liste">${sortiert(offen).map((i) => `<li class="eintrag"><div class="kopf"><div class="name">${esc(i.name)}</div><div class="ist mangel"><strong>+${i.soll - menge(i)}</strong></div></div>${i.ort ? `<div class="meta"><span class="muted">${esc(i.ort)}</span></div>` : ''}</li>`).join('')}</ul>
+        <div class="knoepfe"><button class="btn" data-act="einkauf">Einkaufsliste kopieren</button></div>`;
+    }
     h += gruppenReiter('uebersicht');
     h += `<p class="tip">${esc(gruppe.tip)}</p>`;
     h += liste.length
@@ -298,6 +303,17 @@
     reader.readAsText(file);
   }
 
+  // Einkaufsliste als Text: fehlende Menge je Produkt, nach Wichtigkeit sortiert
+  function einkaufKopieren() {
+    const offen = sortiert(daten.items.filter(fehlt));
+    if (!offen.length) { toast('Nichts zu kaufen'); return; }
+    const zeilen = offen.map((i) => `- ${i.soll - menge(i)} × ${i.name}${i.ort ? ' (' + i.ort + ')' : ''}`);
+    const text = `Einkaufsliste Notfallrucksack\n${zeilen.join('\n')}`;
+    const fertig = () => toast(`${offen.length} Produkte kopiert`);
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(fertig, () => toast('Kopieren nicht möglich'));
+    else toast('Kopieren nicht möglich');
+  }
+
   // ---------- Ereignisse ----------
   app.addEventListener('click', (e) => {
     const view = e.target.closest('[data-view]');
@@ -310,6 +326,7 @@
       if (a === 'neu') return formular(null);
       if (a === 'vorschlag') return vorschlaegeUebernehmen();
       if (a === 'export') return exportieren();
+      if (a === 'einkauf') return einkaufKopieren();
     }
     const li = e.target.closest('.eintrag[data-id]');
     if (li && ansicht === 'produkte') formular(daten.items.find((i) => i.id === li.dataset.id));
