@@ -73,3 +73,7 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
 .charge { display: grid; grid-template-columns: 90px 1fr 40px; gap: 8px; align-items: center; }
 .charge input { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--fg); font: inherit; }
 .charge .weg { height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--rot); font-size: 1.2rem; cursor: pointer; }
+
+/* Feinschliff: sichtbarer Fokus für Tastatur, ruhige Bewegung bei reduzierter Bewegung */
+:focus-visible{outline:2px solid var(--accent,#3b82f6);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
