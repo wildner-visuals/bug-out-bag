@@ -1,7 +1,7 @@
 /* Bug-Out-Bag: nüchtern, Notfall-Ton (Oliv und Ocker), gut lesbar bei Tageslicht und Nacht */
-:root { --bg: #efeee6; --surface: #fbfaf5; --fg: #262519; --muted: #6b6a55; --line: #d6d3bd; --accent: #b5651d; --accent-ink: #ffffff; --ok: #4d7a3a; --warn: #b07a12; --rot: #b3382c; --ease: cubic-bezier(.2,.8,.2,1); }
+:root { --bg: #efeee6; --surface: #fbfaf5; --fg: #262519; --muted: #6b6a55; --line: #d6d3bd; --accent: #b5651d; --accent-ink: #ffffff; --ok: #3f6a2e; --warn: #8a5d00; --rot: #b3382c; --ink: var(--fg); --ease: cubic-bezier(.2,.8,.2,1); }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #161610; --surface: #232319; --fg: #efeddc; --muted: #a6a48a; --line: #3d3d2c; --accent: #e08a45; --accent-ink: #1a1408; --ok: #8fc27a; --warn: #e6b04a; --rot: #ff8a7a; }
+  :root { --bg: #161610; --surface: #232319; --fg: #efeddc; --muted: #a6a48a; --line: #3d3d2c; --accent: #e08a45; --accent-ink: #1a1408; --ok: #8fc27a; --warn: #e6b04a; --rot: #ff8a7a; --ink: var(--fg); }
 }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
@@ -109,3 +109,12 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
 /* Gestaffeltes Einblenden beim Wechsel */
 #app.rein .liste > li, #app.rein .ueberblick, #app.rein .bereit, #app.rein .leer-gross { animation: rein .3s var(--ease) both; animation-delay: calc(var(--i, 0) * 30ms); }
 @keyframes rein { from { opacity: 0; transform: translateY(8px); } }
+
+/* Push-Knopf aus push.js: nicht schwebend, sondern ruhig am Seitenende über der Leiste (verdeckt nichts) */
+body > [data-push-knopf] { position: static !important; display: block; width: fit-content; margin: 8px auto 0 !important; box-shadow: none !important; min-height: 44px; }
+body:has(> [data-push-knopf]) { padding-bottom: calc(env(safe-area-inset-bottom) + 92px); }
+body:has(> [data-push-knopf]) main { padding-bottom: 16px; }
+/* Übersicht: Eintrag antippen öffnet ihn zum Bearbeiten */
+.eintrag[data-edit] { cursor: pointer; }
+.eintrag[data-edit]:active { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.eintrag:not([data-id]):not([data-edit]) { cursor: default; }

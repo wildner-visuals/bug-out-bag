@@ -131,7 +131,7 @@
     const mangel = fehlt(i);
     const detail = i.chargen.filter((c) => c.menge > 0).length > 1
       ? `<div class="chargenliste">${i.chargen.filter((c) => c.menge > 0).sort((a, b) => (a.verfall || 'z').localeCompare(b.verfall || 'z')).map((c) => `${c.menge} × ${c.verfall ? datumText(c.verfall) : 'ohne Datum'}`).join(' · ')}</div>` : '';
-    return `<li class="eintrag ${s.key}">
+    return `<li class="eintrag ${s.key}" data-edit="${i.id}">
       <div class="kopf"><div class="name">${esc(i.name)}</div><div class="ist ${mangel ? 'mangel' : ''}"><strong>${m}</strong><span class="muted"> / ${i.soll}</span></div></div>
       <div class="meta">${prioTag(i)}${i.ort ? ` <span class="muted">· ${esc(i.ort)}</span>` : ''}</div>
       ${s.text ? `<div class="status ${s.key}">${esc(s.text)}</div>` : ''}${detail}
@@ -164,13 +164,13 @@
     if (kritisch.length) h += `<h2>Jetzt prüfen</h2><ul class="liste">${kritisch.map(({ i }) => zeileUebersicht(i)).join('')}</ul>`;
     if (offen.length) {
       h += `<h2>Einkaufsliste (${offen.length})</h2>
-        <ul class="liste">${sortiert(offen).map((i) => `<li class="eintrag"><div class="kopf"><div class="name">${esc(i.name)}</div><div class="ist mangel"><strong>+${i.soll - menge(i)}</strong></div></div>${i.ort ? `<div class="meta"><span class="muted">${esc(i.ort)}</span></div>` : ''}</li>`).join('')}</ul>
+        <ul class="liste">${sortiert(offen).map((i) => `<li class="eintrag" data-edit="${i.id}"><div class="kopf"><div class="name">${esc(i.name)}</div><div class="ist mangel"><strong>+${i.soll - menge(i)}</strong></div></div>${i.ort ? `<div class="meta"><span class="muted">${esc(i.ort)}</span></div>` : ''}</li>`).join('')}</ul>
         <div class="knoepfe"><button class="btn" data-act="einkauf">Einkaufsliste kopieren</button></div>`;
     }
     h += gruppenReiter('uebersicht');
     h += `<p class="tip">${esc(gruppe.tip)}</p>`;
     h += liste.length
-      ? `<ul class="liste">${liste.map(zeileUebersicht).join('')}</ul>`
+      ? `<ul class="liste">${liste.map(zeileUebersicht).join('')}</ul><p class="tip" style="margin-top:8px">Tipp: Eintrag antippen, um Menge oder Datum zu ändern.</p>`
       : `<p class="leer">In dieser Gruppe ist noch nichts. Neues trägst du unten unter „Produkte“ ein.</p>`;
     return h;
   }
@@ -365,6 +365,8 @@
       if (a === 'export') return exportieren();
       if (a === 'einkauf') return einkaufKopieren();
     }
+    const ed = e.target.closest('.eintrag[data-edit]');
+    if (ed) { const it = daten.items.find((i) => i.id === ed.dataset.edit); if (it) formular(it); return; }
     const li = e.target.closest('.eintrag[data-id]');
     if (li && ansicht === 'produkte') formular(daten.items.find((i) => i.id === li.dataset.id));
   });
