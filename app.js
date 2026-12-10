@@ -102,8 +102,17 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function toast(text) {
     toastEl.textContent = text; toastEl.hidden = false;
-    clearTimeout(toast.t); toast.t = setTimeout(() => { toastEl.hidden = true; }, 2200);
+    toastEl.classList.remove('an'); void toastEl.offsetWidth; toastEl.classList.add('an');
+    clearTimeout(toast.t); toast.t = setTimeout(() => { toastEl.classList.remove('an'); setTimeout(() => { toastEl.hidden = true; }, 200); }, 2200);
   }
+  // Bereitschaft: wie viel vom Soll ist da (jedes Produkt zählt höchstens voll)
+  function bereitschaft() {
+    const mitSoll = daten.items.filter((i) => i.soll > 0);
+    if (!mitSoll.length) return null;
+    const summe = mitSoll.reduce((s, i) => s + Math.min(1, menge(i) / i.soll), 0);
+    return Math.round((summe / mitSoll.length) * 100);
+  }
+  let letzteBereitschaft = null;
   const prioTag = (i) => `<span class="prio p${i.prio || 2}">${PRIO[i.prio || 2]}</span>`;
   const gruppeName = (id) => (GRUPPEN.find((g) => g.id === id) || { name: 'Sonstiges' }).name;
 
@@ -145,6 +154,13 @@
         <div class="${sehr ? 'rot' : ''}"><strong>${offen.length}</strong><span>fehlen${sehr ? ` (${sehr} sehr wichtig)` : ''}</span></div>
         <div class="${kritisch.some((x) => x.s.key === 'abgelaufen') ? 'rot' : kritisch.length ? 'warn' : ''}"><strong>${kritisch.length}</strong><span>prüfen</span></div>
       </section>`;
+    const b = bereitschaft();
+    if (b != null) h += `<section class="bereit" aria-label="Vorrat zu ${b} Prozent vollständig">
+        <div class="bereit-kopf"><span>Vorrat vollständig</span><strong>${b} %</strong></div>
+        <div class="bereit-balken${b === 100 ? ' voll' : ''}"><i data-ziel="${b}" style="width:${letzteBereitschaft ?? b}%"></i></div>
+      </section>`;
+    if (!alle.length) h += `<div class="leer-gross"><div class="leer-bild" aria-hidden="true">🎒</div><strong>Dein Rucksack ist noch leer</strong><span>Unter „Produkte“ trägst du ein, was du hast. Mit „Vorschläge übernehmen“ bekommst du eine fertige Liste nach BBK.</span><button class="btn primary" data-view="produkte">Zu den Produkten</button></div>`;
+    if (!alle.length) return h;
     if (kritisch.length) h += `<h2>Jetzt prüfen</h2><ul class="liste">${kritisch.map(({ i }) => zeileUebersicht(i)).join('')}</ul>`;
     if (offen.length) {
       h += `<h2>Einkaufsliste (${offen.length})</h2>
@@ -155,7 +171,7 @@
     h += `<p class="tip">${esc(gruppe.tip)}</p>`;
     h += liste.length
       ? `<ul class="liste">${liste.map(zeileUebersicht).join('')}</ul>`
-      : `<p class="leer">In dieser Gruppe ist noch nichts. Neues trägst du im Reiter Produkte ein.</p>`;
+      : `<p class="leer">In dieser Gruppe ist noch nichts. Neues trägst du unten unter „Produkte“ ein.</p>`;
     return h;
   }
 
@@ -174,7 +190,7 @@
           <div class="meta">${prioTag(i)}${i.ort ? ` <span class="muted">· ${esc(i.ort)}</span>` : ''}</div>
           ${status(i).text ? `<div class="status ${status(i).key}">${esc(status(i).text)}</div>` : ''}
         </li>`).join('')}</ul>`
-      : `<p class="leer">Noch keine Produkte in ${esc(gruppeName(aktiveGruppe))}.</p>`;
+      : `<div class="leer-gross"><div class="leer-bild" aria-hidden="true">📦</div><strong>Noch nichts in ${esc(gruppeName(aktiveGruppe))}</strong><span>Tipp auf „+ Produkt“ oder übernimm die Vorschläge.</span></div>`;
     h += `<h2>Sichern</h2>
       <div class="knoepfe">
         <button class="btn" data-act="export">Liste sichern (Datei)</button>
@@ -185,12 +201,24 @@
     return h;
   }
 
+  let letzteAnsicht = '';
   function render() {
+    const schluessel = ansicht + '|' + aktiveGruppe;
     const inhalt = ansicht === 'uebersicht' ? uebersichtHtml() : produkteHtml();
     app.innerHTML = inhalt + `<nav class="unten" aria-label="Ansicht">
       <button type="button" data-view="uebersicht" class="${ansicht === 'uebersicht' ? 'aktiv' : ''}">Übersicht</button>
       <button type="button" data-view="produkte" class="${ansicht === 'produkte' ? 'aktiv' : ''}">Produkte</button>
     </nav>`;
+    // Gestaffeltes Einblenden nur beim Wechsel von Ansicht oder Gruppe
+    app.classList.toggle('rein', schluessel !== letzteAnsicht);
+    app.querySelectorAll('.liste > li').forEach((li, n) => li.style.setProperty('--i', Math.min(n, 12)));
+    if (ansicht !== letzteAnsicht.split('|')[0]) window.scrollTo(0, 0);
+    letzteAnsicht = schluessel;
+    // Bereitschafts-Balken wächst vom letzten Stand
+    const bar = app.querySelector('.bereit-balken i');
+    if (bar) { requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = bar.dataset.ziel + '%'; })); letzteBereitschaft = Number(bar.dataset.ziel); }
+    const aktiv = app.querySelector('.reiter button.aktiv');
+    if (aktiv) { const nav = aktiv.parentElement; if (aktiv.offsetLeft + aktiv.offsetWidth > nav.clientWidth || aktiv.offsetLeft < nav.scrollLeft) nav.scrollLeft = aktiv.offsetLeft - 16; }
   }
 
   // ---------- Formular (Produkt und Chargen) ----------
@@ -225,16 +253,25 @@
           <button class="btn" type="button" data-act="abbrechen">Abbrechen</button>
         </div>
       </form>`;
+    back.querySelector('form').insertAdjacentHTML('afterbegin', '<div class="griff" aria-hidden="true"></div>');
+    back.querySelector('form').setAttribute('role', 'dialog');
+    back.querySelector('form').setAttribute('aria-modal', 'true');
+    back.querySelector('form').setAttribute('aria-label', bearbeiten ? 'Produkt bearbeiten' : 'Neues Produkt');
     document.body.append(back);
     const form = back.querySelector('form');
-    const zu = () => back.remove();
+    const taste = (e) => { if (e.key === 'Escape') zu(); };
+    const zu = () => {
+      document.removeEventListener('keydown', taste);
+      back.classList.add('zu'); setTimeout(() => back.remove(), 200);
+    };
+    document.addEventListener('keydown', taste);
     back.addEventListener('click', (e) => {
       if (e.target === back) return zu();
       const a = e.target.closest('[data-act]');
       if (!a) return;
       if (a.dataset.act === 'abbrechen') return zu();
-      if (a.dataset.act === 'cadd') form.querySelector('.chargen').insertAdjacentHTML('beforeend', chargenZeile());
-      if (a.dataset.act === 'cdel') a.closest('.charge').remove();
+      if (a.dataset.act === 'cadd') { form.querySelector('.chargen').insertAdjacentHTML('beforeend', chargenZeile()); const z = form.querySelector('.charge:last-child'); z.classList.add('neu'); z.querySelector('input').focus(); }
+      if (a.dataset.act === 'cdel') { const z = a.closest('.charge'); z.classList.add('weg-anim'); setTimeout(() => z.remove(), 180); }
       if (a.dataset.act === 'loeschen') {
         if (!confirm(`„${item.name}“ aus der Liste entfernen?`)) return;
         daten.items = daten.items.filter((i) => i.id !== item.id);
@@ -265,7 +302,7 @@
       else daten.items.push(eintrag);
       speichern(); zu(); render(); toast('Gespeichert');
     });
-    form.querySelector('input[name="name"]').focus();
+    if (!bearbeiten) form.querySelector('input[name="name"]').focus();
   }
 
   // ---------- Vorschläge (fehlende, ohne Bestand) ----------

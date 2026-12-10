@@ -1,10 +1,12 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-09-einkaufsliste';
+  const NEWS_ID = '2026-12-09-feinschliff';
   const TITLE = 'Neu: Bug-Out-Bag';
   const NEWS = [
-    ['Einkaufsliste:', 'In der Übersicht steht, was fehlt, mit der Menge. Der Knopf kopiert die Liste als Text, z. B. für Notiz oder Nachricht.'],
+    ['Vorrat in Prozent:', 'In der Übersicht zeigt ein Balken, wie vollständig dein Vorrat ist. Er wächst sichtbar mit.'],
+    ['Weicher und größer:', 'Fenster gleiten hoch (Esc schließt), Listen blenden gestaffelt ein, alle Knöpfe und Reiter sind mindestens 44 px groß.'],
+    ['Leere Gruppen:', 'Zeigen jetzt einen klaren Hinweis, was du als Nächstes tun kannst.'],
   ];
   const KEY = 'bugoutbag.news';
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }
