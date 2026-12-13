@@ -205,10 +205,9 @@
   function render() {
     const schluessel = ansicht + '|' + aktiveGruppe;
     const inhalt = ansicht === 'uebersicht' ? uebersichtHtml() : produkteHtml();
-    app.innerHTML = inhalt + `<nav class="unten" aria-label="Ansicht">
-      <button type="button" data-view="uebersicht" class="${ansicht === 'uebersicht' ? 'aktiv' : ''}">Übersicht</button>
-      <button type="button" data-view="produkte" class="${ansicht === 'produkte' ? 'aktiv' : ''}">Produkte</button>
-    </nav>`;
+    app.innerHTML = inhalt;
+    // Die untere Leiste bleibt stehen (wird nicht bei jedem Tippen neu aufgebaut)
+    unten.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('aktiv', b.dataset.view === ansicht));
     // Gestaffeltes Einblenden nur beim Wechsel von Ansicht oder Gruppe
     app.classList.toggle('rein', schluessel !== letzteAnsicht);
     app.querySelectorAll('.liste > li').forEach((li, n) => li.style.setProperty('--i', Math.min(n, 12)));
@@ -352,9 +351,12 @@
   }
 
   // ---------- Ereignisse ----------
-  app.addEventListener('click', (e) => {
+  const unten = document.getElementById('unten');
+  unten.addEventListener('click', (e) => {
     const view = e.target.closest('[data-view]');
-    if (view) { ansicht = view.dataset.view; return render(); }
+    if (view) { ansicht = view.dataset.view; render(); }
+  });
+  app.addEventListener('click', (e) => {
     const grp = e.target.closest('[data-grp]');
     if (grp) { aktiveGruppe = grp.dataset.grp; return render(); }
     const act = e.target.closest('[data-act]');
