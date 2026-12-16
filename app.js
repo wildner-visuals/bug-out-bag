@@ -40,6 +40,17 @@
     ['kleidung', 'Wechselwäsche (Set)', 2, 1], ['kleidung', 'Feste Schuhe (Paar)', 2, 1], ['kleidung', 'Regenjacke', 2, 1], ['kleidung', 'Mütze und Handschuhe', 3, 1],
   ];
 
+  // BBK-Empfehlung für 1 Person und 10 Tage: [Kennung, Gruppe, Name, Menge, Einheit, Beispiele]
+  const BBK = [
+    ['getraenke', 'wasser', 'Trinkwasser in Flaschen (Liter)', 20, 'Liter', 'Wasser, Saft, Tee'],
+    ['getreide', 'essen', 'Brot, Reis, Nudeln, Kartoffeln (kg)', 3.5, 'kg', 'Knäckebrot, Reis, Haferflocken'],
+    ['gemuese', 'essen', 'Gemüse und Hülsenfrüchte (kg)', 4, 'kg', 'Dosen und Gläser: Bohnen, Mais, Erbsen'],
+    ['obst', 'essen', 'Obst und Nüsse (kg)', 2.5, 'kg', 'Dosenobst, Trockenobst, Nüsse'],
+    ['milch', 'essen', 'Milchprodukte (kg)', 2.6, 'kg', 'H-Milch, Hartkäse, Milchpulver'],
+    ['fleisch', 'essen', 'Fisch, Fleisch, Ei (kg)', 1.5, 'kg', 'Thunfisch, Dosenwurst, Volleipulver'],
+    ['fett', 'essen', 'Öl und Fett (kg)', 0.36, 'kg', 'Öl, Margarine, Streichfett'],
+  ];
+
   const app = document.getElementById('app');
   const toastEl = document.getElementById('toast');
   let ansicht = 'uebersicht';      // 'uebersicht' oder 'produkte'
@@ -52,24 +63,29 @@
   };
   const charge = (menge, verfall) => ((Number(menge) > 0 || verfall) ? [{ menge: Number(menge) || 0, verfall: verfall || '' }] : []);
 
+  const grenze = (n, min, max, sonst) => Math.min(max, Math.max(min, parseInt(n, 10) || sonst));
+  function planVon(p) { return { personen: grenze(p && p.personen, 1, 20, 1), tage: grenze(p && p.tage, 1, 60, 10) }; }
+  const runden = (n) => Math.round(n * 10) / 10;
+  const zahl = (n) => runden(n).toLocaleString('de-DE');
+
   function laden() {
     try {
       const neu = JSON.parse(localStorage.getItem(KEY));
-      if (neu && Array.isArray(neu.items)) return { items: neu.items.map((i) => ({ ...i, chargen: Array.isArray(i.chargen) ? i.chargen : [] })) };
+      if (neu && Array.isArray(neu.items)) return { plan: planVon(neu.plan), items: neu.items.map((i) => ({ ...i, chargen: Array.isArray(i.chargen) ? i.chargen : [] })) };
     } catch (e) { /* weiter mit Altbestand */ }
     // Altbestand aus Version 2 oder 1 übernehmen: ein Eintrag mit Ist und Ablauf wird eine Charge
     for (const key of ALT_KEYS) {
       try {
         const alt = JSON.parse(localStorage.getItem(key));
         if (alt && Array.isArray(alt.items)) {
-          return { items: alt.items.map((a) => ({
+          return { plan: planVon(), items: alt.items.map((a) => ({
             id: a.id, gruppe: gruppeVon(a.kat), name: a.name, prio: a.prio || 2,
             soll: a.soll ?? 1, ort: a.ort || '', notiz: a.notiz || '', chargen: charge(a.ist || 0, a.verfall || ''),
           })) };
         }
       } catch (e) { /* nächsten Schlüssel probieren */ }
     }
-    return { items: [] };
+    return { plan: planVon(), items: [] };
   }
   let daten = laden();
   function speichern() { localStorage.setItem(KEY, JSON.stringify(daten)); }
@@ -82,7 +98,7 @@
   const tageBis = (iso) => Math.round((datumVon(iso) - heute()) / 86400000);
   const datumText = (iso) => datumVon(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-  const menge = (i) => i.chargen.reduce((s, c) => s + (Number(c.menge) || 0), 0);
+  const menge = (i) => runden(i.chargen.reduce((s, c) => s + (Number(c.menge) || 0), 0));
   const fehlt = (i) => i.soll > 0 && menge(i) < i.soll;
 
   // Der früheste Ablauf zählt: abgelaufen, bald (WARN_TAGE) oder ok
@@ -93,7 +109,7 @@
     const t = tageBis(frueh.verfall);
     const extra = mit.length > 1 ? ` · ${mit.length} Chargen` : '';
     if (t < 0) return { key: 'abgelaufen', text: `abgelaufen seit ${datumText(frueh.verfall)}${extra}`, tage: t };
-    if (t <= WARN_TAGE) return { key: 'bald', text: `läuft ab ${datumText(frueh.verfall)} (in ${t} Tagen)${extra}`, tage: t };
+    if (t <= WARN_TAGE) return { key: 'bald', text: `läuft ab ${datumText(frueh.verfall)} (${t === 0 ? 'heute' : t === 1 ? 'morgen' : `in ${t} Tagen`})${extra}`, tage: t };
     return { key: 'ok', text: `haltbar bis ${datumText(frueh.verfall)}${extra}`, tage: t };
   }
   const sortiert = (liste) => liste.slice().sort((a, b) => (a.prio || 2) - (b.prio || 2) || a.name.localeCompare(b.name, 'de'));
@@ -130,9 +146,9 @@
     const m = menge(i);
     const mangel = fehlt(i);
     const detail = i.chargen.filter((c) => c.menge > 0).length > 1
-      ? `<div class="chargenliste">${i.chargen.filter((c) => c.menge > 0).sort((a, b) => (a.verfall || 'z').localeCompare(b.verfall || 'z')).map((c) => `${c.menge} × ${c.verfall ? datumText(c.verfall) : 'ohne Datum'}`).join(' · ')}</div>` : '';
+      ? `<div class="chargenliste">${i.chargen.filter((c) => c.menge > 0).sort((a, b) => (a.verfall || 'z').localeCompare(b.verfall || 'z')).map((c) => `${zahl(c.menge)} × ${c.verfall ? datumText(c.verfall) : 'ohne Datum'}`).join(' · ')}</div>` : '';
     return `<li class="eintrag ${s.key}" data-edit="${i.id}">
-      <div class="kopf"><div class="name">${esc(i.name)}</div><div class="ist ${mangel ? 'mangel' : ''}"><strong>${m}</strong><span class="muted"> / ${i.soll}</span></div></div>
+      <div class="kopf"><div class="name">${esc(i.name)}</div><div class="ist ${mangel ? 'mangel' : ''}"><strong>${zahl(m)}</strong><span class="muted"> / ${zahl(i.soll)}</span></div></div>
       <div class="meta">${prioTag(i)}${i.ort ? ` <span class="muted">· ${esc(i.ort)}</span>` : ''}</div>
       ${s.text ? `<div class="status ${s.key}">${esc(s.text)}</div>` : ''}${detail}
     </li>`;
@@ -161,10 +177,17 @@
       </section>`;
     if (!alle.length) h += `<div class="leer-gross"><div class="leer-bild" aria-hidden="true">🎒</div><strong>Dein Rucksack ist noch leer</strong><span>Unter „Produkte“ trägst du ein, was du hast. Mit „Vorschläge übernehmen“ bekommst du eine fertige Liste nach BBK.</span><button class="btn primary" data-view="produkte">Zu den Produkten</button></div>`;
     if (!alle.length) return h;
+    const wasser = daten.items.find((i) => i.gruppe === 'wasser' && /\(liter\)/i.test(i.name));
+    if (wasser) {
+      const tage = Math.floor(menge(wasser) / (2 * daten.plan.personen));
+      h += `<button type="button" class="reicht" data-view="rechner"><span>💧</span><span><strong>Dein Wasser reicht ${tage === 1 ? '1 Tag' : `${tage} Tage`}</strong><small>für ${daten.plan.personen === 1 ? '1 Person' : `${daten.plan.personen} Personen`}, Ziel ${daten.plan.tage} Tage</small></span><em>Rechner ›</em></button>`;
+    }
     if (kritisch.length) h += `<h2>Jetzt prüfen</h2><ul class="liste">${kritisch.map(({ i }) => zeileUebersicht(i)).join('')}</ul>`;
+    if (kalenderListe().length) h += `<div class="knoepfe"><button class="btn" data-act="kalender">🔔 Vor dem Ablaufen erinnern</button></div>
+      <p class="tip">Legt jedes Ablaufdatum in deinen Kalender, mit Hinweis 30 und 7 Tage vorher. Nach Änderungen einfach noch mal tippen.</p>`;
     if (offen.length) {
       h += `<h2>Einkaufsliste (${offen.length})</h2>
-        <ul class="liste">${sortiert(offen).map((i) => `<li class="eintrag" data-edit="${i.id}"><div class="kopf"><div class="name">${esc(i.name)}</div><div class="ist mangel"><strong>+${i.soll - menge(i)}</strong></div></div>${i.ort ? `<div class="meta"><span class="muted">${esc(i.ort)}</span></div>` : ''}</li>`).join('')}</ul>
+        <ul class="liste">${sortiert(offen).map((i) => `<li class="eintrag" data-edit="${i.id}"><div class="kopf"><div class="name">${esc(i.name)}</div><div class="ist mangel"><strong>+${zahl(i.soll - menge(i))}</strong></div></div>${i.ort ? `<div class="meta"><span class="muted">${esc(i.ort)}</span></div>` : ''}</li>`).join('')}</ul>
         <div class="knoepfe"><button class="btn" data-act="einkauf">Einkaufsliste kopieren</button></div>`;
     }
     h += gruppenReiter('uebersicht');
@@ -173,6 +196,46 @@
       ? `<ul class="liste">${liste.map(zeileUebersicht).join('')}</ul><p class="tip" style="margin-top:8px">Tipp: Eintrag antippen, um Menge oder Datum zu ändern.</p>`
       : `<p class="leer">In dieser Gruppe ist noch nichts. Neues trägst du unten unter „Produkte“ ein.</p>`;
     return h;
+  }
+
+  // Alle künftigen Ablaufdaten, je Produkt und Datum ein Termin
+  function kalenderListe() {
+    return daten.items.flatMap((i) => [...new Set(i.chargen.filter((c) => c.menge > 0 && c.verfall && tageBis(c.verfall) >= 0).map((c) => c.verfall))]
+      .map((v) => ({ i, v, n: i.chargen.filter((c) => c.verfall === v).reduce((s, c) => s + c.menge, 0) })));
+  }
+  function inKalender() {
+    window.kalenderTermine(kalenderListe().map(({ i, v, n }) => ({
+      uid: `bob-${i.id}-${v}`, titel: `Läuft ab: ${i.name}`, start: datumVon(v), ganztags: true,
+      alarme: [30, 7, 0].filter((t) => tageBis(v) > t || t === 0).map((t) => t * 1440 - 540), // jeweils 9 Uhr
+      notiz: `${zahl(n)} × im Vorrat${i.ort ? `, Ort: ${i.ort}` : ''}. Aufbrauchen und ersetzen.`,
+    })), 'Ablaufdaten Notvorrat');
+  }
+
+  // Vorrats-Rechner nach BBK: Personen mal Tage
+  const bedarf = (m) => runden(m * daten.plan.personen * daten.plan.tage / 10);
+  const bbkItem = ([k, gruppe, name]) => daten.items.find((i) => i.bbk === k) || daten.items.find((i) => i.gruppe === gruppe && i.name === name);
+  function rechnerHtml() {
+    const { personen, tage } = daten.plan;
+    const regler = (k, name, wert) => `<div class="regler"><span>${name}</span><div class="zaehler"><button type="button" data-plan="${k}" data-um="-1" aria-label="Weniger ${name}">−</button><strong>${wert}</strong><button type="button" data-plan="${k}" data-um="1" aria-label="Mehr ${name}">+</button></div></div>`;
+    return `<header class="top"><h1>Rechner</h1><p>So viel braucht ihr, wenn ihr eine Weile nicht einkaufen könnt.</p></header>
+      <section class="regler-karte">${regler('personen', 'Personen', personen)}${regler('tage', 'Tage', tage)}
+        <div class="reiter schnell">${[3, 7, 10, 14].map((n) => `<button type="button" data-tage="${n}" class="${n === tage ? 'aktiv' : ''}">${n} Tage</button>`).join('')}</div></section>
+      <h2>Das braucht ihr</h2>
+      <ul class="liste">${BBK.map((z) => {
+        const it = bbkItem(z), b = bedarf(z[3]), da = it ? menge(it) : 0, p = Math.min(100, da / b * 100);
+        return `<li class="eintrag"><div class="kopf"><div class="name">${esc(z[2].replace(/ \((Liter|kg)\)/, '').replace('Trinkwasser in Flaschen', 'Getränke'))}</div><div class="ist"><strong>${zahl(b)}</strong><span class="muted"> ${z[4]}</span></div></div>
+          <div class="meta muted">${esc(z[5])}${it ? ` · da: ${zahl(da)} ${z[4]}` : ''}</div>${it ? `<div class="bereit-balken klein${p >= 100 ? ' voll' : ''}"><i style="width:${p}%"></i></div>` : ''}</li>`;
+      }).join('')}</ul>
+      <div class="knoepfe"><button class="btn primary breit" data-act="ziele">Als Ziele in meine Liste übernehmen</button></div>
+      <p class="tip">Grundlage sind die Empfehlungen des Bundesamts für Bevölkerungsschutz (BBK) für Erwachsene, etwa 2.200 kcal am Tag. Im Wasser ist ein halber Liter zum Kochen schon drin. Für Babys, Tiere und Medikamente bitte selbst planen.</p>`;
+  }
+  function zieleUebernehmen() {
+    BBK.forEach((z) => {
+      const soll = Math.ceil(bedarf(z[3]) * 10 - 1e-9) / 10, it = bbkItem(z);
+      if (it) { it.soll = soll; it.bbk = z[0]; }
+      else daten.items.push({ id: neueId(), bbk: z[0], gruppe: z[1], name: z[2], prio: 1, soll, ort: '', notiz: z[5], chargen: [] });
+    });
+    speichern(); aktiveGruppe = 'essen'; ansicht = 'uebersicht'; render(); toast('Ziele übernommen');
   }
 
   // Produkte: eintragen und ändern
@@ -186,7 +249,7 @@
     h += gruppenReiter('produkte');
     h += liste.length
       ? `<ul class="liste">${liste.map((i) => `<li class="eintrag" data-id="${i.id}">
-          <div class="kopf"><div class="name">${esc(i.name)}</div><div class="muted">${menge(i)} / ${i.soll}</div></div>
+          <div class="kopf"><div class="name">${esc(i.name)}</div><div class="muted">${zahl(menge(i))} / ${zahl(i.soll)}</div></div>
           <div class="meta">${prioTag(i)}${i.ort ? ` <span class="muted">· ${esc(i.ort)}</span>` : ''}</div>
           ${status(i).text ? `<div class="status ${status(i).key}">${esc(status(i).text)}</div>` : ''}
         </li>`).join('')}</ul>`
@@ -204,7 +267,7 @@
   let letzteAnsicht = '';
   function render() {
     const schluessel = ansicht + '|' + aktiveGruppe;
-    const inhalt = ansicht === 'uebersicht' ? uebersichtHtml() : produkteHtml();
+    const inhalt = ansicht === 'uebersicht' ? uebersichtHtml() : ansicht === 'rechner' ? rechnerHtml() : produkteHtml();
     app.innerHTML = inhalt;
     // Die untere Leiste bleibt stehen (wird nicht bei jedem Tippen neu aufgebaut)
     unten.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('aktiv', b.dataset.view === ansicht));
@@ -222,7 +285,7 @@
 
   // ---------- Formular (Produkt und Chargen) ----------
   const chargenZeile = (c = { menge: '', verfall: '' }) => `<div class="charge">
-      <input name="cm" type="number" min="0" step="1" inputmode="numeric" value="${esc(c.menge)}" aria-label="Menge">
+      <input name="cm" type="number" min="0" step="any" inputmode="decimal" value="${esc(c.menge)}" aria-label="Menge">
       <input name="cv" type="date" value="${esc(c.verfall)}" aria-label="Ablaufdatum">
       <button type="button" class="weg" data-act="cdel" aria-label="Charge entfernen">×</button>
     </div>`;
@@ -239,7 +302,7 @@
         <label>Name<input name="name" required maxlength="80" value="${esc(d.name)}" placeholder="z. B. Ravioli, Kurbelradio"></label>
         <label>Gruppe<select name="gruppe">${GRUPPEN.map((g) => `<option value="${g.id}" ${g.id === d.gruppe ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>
         <label>Wichtigkeit<select name="prio">${[1, 2, 3].map((p) => `<option value="${p}" ${p === d.prio ? 'selected' : ''}>${PRIO[p]}</option>`).join('')}</select></label>
-        <label>Soll (Ziel, Anzahl)<input name="soll" type="number" min="0" step="1" inputmode="numeric" value="${d.soll}"></label>
+        <label>Soll (Ziel, Anzahl)<input name="soll" type="number" min="0" step="any" inputmode="decimal" value="${d.soll}"></label>
         <div class="abschnitt">Vorhanden (Chargen)</div>
         <p class="tip">Eine Charge ist eine Menge mit gleichem Ablaufdatum. Bei mehreren Dosen mit unterschiedlichem Datum eine Zeile pro Datum.</p>
         <div class="chargen">${chargen.map((c) => chargenZeile(c)).join('')}</div>
@@ -283,7 +346,7 @@
       const name = String(f.get('name')).trim();
       if (!name) return;
       const chargenNeu = [...form.querySelectorAll('.charge')].map((z) => ({
-        menge: Math.max(0, parseInt(z.querySelector('[name="cm"]').value, 10) || 0),
+        menge: Math.max(0, runden(parseFloat(z.querySelector('[name="cm"]').value) || 0)),
         verfall: z.querySelector('[name="cv"]').value || '',
       })).filter((c) => c.menge > 0 || c.verfall);
       const eintrag = {
@@ -291,10 +354,11 @@
         name,
         gruppe: String(f.get('gruppe')),
         prio: Number(f.get('prio')) || 2,
-        soll: Math.max(0, parseInt(f.get('soll'), 10) || 0),
+        soll: Math.max(0, runden(parseFloat(f.get('soll')) || 0)),
         ort: String(f.get('ort')).trim(),
         notiz: String(f.get('notiz')).trim(),
         chargen: chargenNeu,
+        ...(item && item.bbk ? { bbk: item.bbk } : {}),
       };
       aktiveGruppe = eintrag.gruppe;
       if (item) daten.items = daten.items.map((i) => (i.id === item.id ? eintrag : i));
@@ -332,7 +396,7 @@
         const neu = JSON.parse(reader.result);
         if (!neu || !Array.isArray(neu.items)) throw new Error('format');
         if (!confirm(`${neu.items.length} Produkte aus der Datei laden und die jetzigen ersetzen?`)) return;
-        daten = { items: neu.items.map((i) => ({ ...i, chargen: Array.isArray(i.chargen) ? i.chargen : [] })) };
+        daten = { plan: planVon(neu.plan), items: neu.items.map((i) => ({ ...i, chargen: Array.isArray(i.chargen) ? i.chargen : [] })) };
         speichern(); render(); toast('Sicherung geladen');
       } catch (e) { toast('Die Datei passt nicht.'); }
     };
@@ -343,7 +407,7 @@
   function einkaufKopieren() {
     const offen = sortiert(daten.items.filter(fehlt));
     if (!offen.length) { toast('Nichts zu kaufen'); return; }
-    const zeilen = offen.map((i) => `- ${i.soll - menge(i)} × ${i.name}${i.ort ? ' (' + i.ort + ')' : ''}`);
+    const zeilen = offen.map((i) => `- ${zahl(i.soll - menge(i))} × ${i.name}${i.ort ? ' (' + i.ort + ')' : ''}`);
     const text = `Einkaufsliste Notfallrucksack\n${zeilen.join('\n')}`;
     const fertig = () => toast(`${offen.length} Produkte kopiert`);
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(fertig, () => toast('Kopieren nicht möglich'));
@@ -357,6 +421,12 @@
     if (view) { ansicht = view.dataset.view; render(); }
   });
   app.addEventListener('click', (e) => {
+    const zu = e.target.closest('[data-view]');
+    if (zu) { ansicht = zu.dataset.view; return render(); }
+    const pl = e.target.closest('[data-plan]');
+    if (pl) { daten.plan = planVon({ ...daten.plan, [pl.dataset.plan]: daten.plan[pl.dataset.plan] + Number(pl.dataset.um) || 1 }); speichern(); return render(); }
+    const tg = e.target.closest('[data-tage]');
+    if (tg) { daten.plan.tage = Number(tg.dataset.tage); speichern(); return render(); }
     const grp = e.target.closest('[data-grp]');
     if (grp) { aktiveGruppe = grp.dataset.grp; return render(); }
     const act = e.target.closest('[data-act]');
@@ -366,6 +436,8 @@
       if (a === 'vorschlag') return vorschlaegeUebernehmen();
       if (a === 'export') return exportieren();
       if (a === 'einkauf') return einkaufKopieren();
+      if (a === 'kalender') return inKalender();
+      if (a === 'ziele') return zieleUebernehmen();
     }
     const ed = e.target.closest('.eintrag[data-edit]');
     if (ed) { const it = daten.items.find((i) => i.id === ed.dataset.edit); if (it) formular(it); return; }

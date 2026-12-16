@@ -1,12 +1,12 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-10-durchgang2';
+  const NEWS_ID = '2026-12-17-rechner';
   const TITLE = 'Neu: Bug-Out-Bag';
   const NEWS = [
-    ['Schneller nachtragen:', 'In der Übersicht öffnet ein Tipp auf einen Eintrag (auch in „Jetzt prüfen“ und der Einkaufsliste) direkt das Bearbeiten.'],
-    ['Besser lesbar:', 'Warnfarben im hellen Modus kräftiger, Hinweis-Fenster im dunklen Modus wieder gut lesbar.'],
-    ['Nichts verdeckt:', 'Der Knopf „Erinnerungen aufs Handy“ schwebt nicht mehr über der Liste, er steht am Seitenende.'],
+    ['Vorrats-Rechner:', 'Neuer Reiter unten: Personen und Tage einstellen, und du siehst nach BBK-Empfehlung, wie viel ihr braucht. Ein Tipp übernimmt die Mengen als Ziele.'],
+    ['Bevor etwas abläuft:', 'In der Übersicht legst du alle Ablaufdaten in deinen Kalender, mit Hinweis 30 und 7 Tage vorher.'],
+    ['Wie lange reicht es?', 'Die Übersicht zeigt, wie viele Tage euer Wasser reicht.'],
   ];
   const KEY = 'bugoutbag.news';
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }
