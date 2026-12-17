@@ -1,12 +1,10 @@
 /* Neuigkeiten-Fenster nach einem Update. Bei jeder spürbaren Änderung NEWS_ID und NEWS ersetzen. */
 (() => {
   'use strict';
-  const NEWS_ID = '2026-12-17-rechner';
+  const NEWS_ID = '2026-12-17-oliv';
   const TITLE = 'Neu: Bug-Out-Bag';
   const NEWS = [
-    ['Vorrats-Rechner:', 'Neuer Reiter unten: Personen und Tage einstellen, und du siehst nach BBK-Empfehlung, wie viel ihr braucht. Ein Tipp übernimmt die Mengen als Ziele.'],
-    ['Bevor etwas abläuft:', 'In der Übersicht legst du alle Ablaufdaten in deinen Kalender, mit Hinweis 30 und 7 Tage vorher.'],
-    ['Wie lange reicht es?', 'Die Übersicht zeigt, wie viele Tage euer Wasser reicht.'],
+    ['Neue Farbe:', 'Oliv statt Orange, auch beim Symbol. Gelb und Rot bedeuten jetzt nur noch: bald oder schon abgelaufen.'],
   ];
   const KEY = 'bugoutbag.news';
   try { if (localStorage.getItem(KEY) === NEWS_ID) return; } catch (e) { return; }

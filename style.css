@@ -1,7 +1,7 @@
 /* Bug-Out-Bag: nüchtern, Notfall-Ton (Oliv und Ocker), gut lesbar bei Tageslicht und Nacht */
-:root { --bg: #efeee6; --surface: #fbfaf5; --fg: #262519; --muted: #6b6a55; --line: #d6d3bd; --accent: #9c5413; --accent-ink: #ffffff; --ok: #3f6a2e; --warn: #8a5d00; --rot: #b3382c; --ink: var(--fg); --ease: cubic-bezier(.2,.8,.2,1); }
+:root { --bg: #efeee6; --surface: #fbfaf5; --fg: #262519; --muted: #6b6a55; --line: #d6d3bd; --accent: #4b5d20; --accent-ink: #ffffff; --ok: #3f6a2e; --warn: #8a5d00; --rot: #b3382c; --ink: var(--fg); --ease: cubic-bezier(.2,.8,.2,1); }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #161610; --surface: #232319; --fg: #efeddc; --muted: #a6a48a; --line: #3d3d2c; --accent: #e08a45; --accent-ink: #1a1408; --ok: #8fc27a; --warn: #e6b04a; --rot: #ff8a7a; --ink: var(--fg); }
+  :root { --bg: #161610; --surface: #232319; --fg: #efeddc; --muted: #a6a48a; --line: #3d3d2c; --accent: #b9c86f; --accent-ink: #1a1408; --ok: #8fc27a; --warn: #e6b04a; --rot: #ff8a7a; --ink: var(--fg); }
 }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
@@ -98,7 +98,7 @@ main { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
 .bereit-kopf { display: flex; justify-content: space-between; align-items: baseline; font-size: .88rem; color: var(--muted); margin-bottom: 8px; }
 .bereit-kopf strong { font-size: 1.1rem; color: var(--fg); font-variant-numeric: tabular-nums; }
 .bereit-balken { height: 10px; border-radius: 5px; background: var(--bg); overflow: hidden; }
-.bereit-balken i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--warn), var(--accent)); transition: width .7s var(--ease); }
+.bereit-balken i { display: block; height: 100%; border-radius: 5px; background: var(--accent); transition: width .7s var(--ease); }
 .bereit-balken.voll i { background: var(--ok); }
 /* Freundlicher leerer Zustand */
 .leer-gross { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--muted); padding: 28px 16px; }
