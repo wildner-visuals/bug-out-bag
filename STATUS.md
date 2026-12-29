@@ -1,3 +1,9 @@
+## 29.12.2026: Design-Runde (bugoutbag-v53)
+- Oben steht zuerst „x % bereit“ mit dem, was fehlt, oder „Alles bereit“ mit Haken. Warum: Das ist die Hauptfrage, sie stand vorher klein unter drei Zahlen.
+- Packliste bei Alarm mit Balken und Abschluss „Ihr könnt los“, echte Kästchen statt Kreiszeichen. Häkchen im Speichern-Knopf (`feinschliff.js`), gespeichert wird sofort.
+- Zahl an den Gruppen im Dunkeln lesbar.
+- Geprüft am Mac in Handybreite mit erfundenen Daten. Nicht geprüft: iPhone, angemeldet mit echten Daten.
+
 ## 25.12.2026: Optik-Prüfrunde (bugoutbag-v51)
 - Offene Fenster liegen jetzt über den Knöpfen „Support“ und „Code/Account“. Warum: die Knöpfe lagen oben auf dem geöffneten Formular.
 - Geprüft am Mac in Handybreite ohne Netz. Nicht geprüft: iPhone, angemeldet mit echten Daten.
