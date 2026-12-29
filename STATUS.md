@@ -1,3 +1,8 @@
+## 29.12.2026: Anmelden und Netzausfall ohne Datenverlust
+- Erstes Anmelden mit Code fragt nach, wenn auf dem Gerät schon eigene Daten liegen; dann wird zusammengeführt. Warum: sie wurden still ersetzt.
+- Bricht beim ersten Erstellen das Netz weg, bleiben die Daten als ungesendet gemerkt. Warum: Abmelden konnte sie löschen.
+- Geprüft in headless Chrome mit nachgebauter Datenbank und erfundenen Daten. Nicht geprüft: iPhone.
+
 ## 29.12.2026: Design-Runde (bugoutbag-v53)
 - Oben steht zuerst „x % bereit“ mit dem, was fehlt, oder „Alles bereit“ mit Haken. Warum: Das ist die Hauptfrage, sie stand vorher klein unter drei Zahlen.
 - Packliste bei Alarm mit Balken und Abschluss „Ihr könnt los“, echte Kästchen statt Kreiszeichen. Häkchen im Speichern-Knopf (`feinschliff.js`), gespeichert wird sofort.
